@@ -14,9 +14,22 @@ bash infrastructure/start-local.sh
 
 **Windows (PowerShell)**
 
+- Use Windows PowerShell 5.1 or PowerShell 7 from a writable FlowForge checkout.
+- Install and start Docker Desktop with **Linux containers**. For the WSL 2 backend, enable hardware virtualization and make sure WSL meets Docker Desktop's version requirements. Docker Desktop includes the Compose plugin. [Docker Desktop setup for Windows](https://docs.docker.com/desktop/setup/install/windows-install/)
+- Allow access to Docker Hub and Maven Central on the first run so Docker can pull images and build the API and worker.
+- Keep TCP ports `8080` (API), `55432` (PostgreSQL) and `29092` (Kafka) available on localhost. With `-Observability`, also keep `9090` (Prometheus) and `3000` (Grafana) available.
+
+Confirm that Compose is available and that the Docker engine reports `linux`, then start FlowForge.
+
 ```powershell
+docker compose version
+docker info --format '{{.OSType}}'
 ./infrastructure/start-local.ps1
 ```
+
+If PowerShell reports that script execution is disabled, a trusted local checkout can run under `Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned` when your machine's Group Policy allows it. The setting applies to the current PowerShell session. [PowerShell execution policies](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_execution_policies)
+
+Docker provides Java 21, Maven, PostgreSQL and Kafka for this startup path.
 
 The script generates local credentials in `.local/compose.env` and starts PostgreSQL, Kafka, the API and two workers. Open [the run dashboard](http://localhost:8080) and enter the key after `demo=` on the `FLOWFORGE_TENANT_KEYS` line. Choose **Start order demo** to submit a run and watch its tasks. The dashboard can also inspect or cancel a run by ID.
 
@@ -46,7 +59,7 @@ docker compose --env-file .local/compose.env down
 
 ## Build and verify
 
-The Maven reactor targets Java 21. It also builds using the workspace's Liberica JDK 25.
+To build on the host, install Maven and a JDK. Use Java 21 or the workspace's verified Liberica JDK 25. The Maven reactor targets Java 21.
 
 ```powershell
 mvn clean verify
