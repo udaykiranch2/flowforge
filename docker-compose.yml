@@ -1,0 +1,104 @@
+name: flowforge
+services:
+  postgres:
+    image: postgres:16.11
+    environment:
+      POSTGRES_DB: flowforge
+      POSTGRES_USER: flowforge
+      POSTGRES_PASSWORD: ${FLOWFORGE_DB_PASSWORD:?Run infrastructure/start-local.ps1 or provide FLOWFORGE_DB_PASSWORD}
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U flowforge -d flowforge]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  kafka:
+    image: apache/kafka:3.7.0
+    ports: ["127.0.0.1:29092:29092"]
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: BROKER://:9092,CONTROLLER://:9093,HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: BROKER://kafka:9092,HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: BROKER:PLAINTEXT,CONTROLLER:PLAINTEXT,HOST:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: BROKER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes: [kafka-data:/var/lib/kafka/data]
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-topics.sh, --bootstrap-server, "localhost:9092", --list]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+  kafka-topics:
+    image: apache/kafka:3.7.0
+    depends_on:
+      kafka: {condition: service_healthy}
+    entrypoint: ["/bin/bash", "-ec"]
+    command:
+      - |
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic flowforge.tasks.v1 --partitions 6 --replication-factor 1
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic flowforge.dead-letter.v1 --partitions 6 --replication-factor 1
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/Dockerfile
+      args:
+        MODULE: workflow-api
+    environment:
+      FLOWFORGE_JDBC_URL: jdbc:postgresql://postgres:5432/flowforge
+      FLOWFORGE_KAFKA_BOOTSTRAP: kafka:9092
+      FLOWFORGE_DB_PASSWORD: ${FLOWFORGE_DB_PASSWORD}
+      FLOWFORGE_TENANT_KEYS: ${FLOWFORGE_TENANT_KEYS:?Set tenant API keys}
+      FLOWFORGE_WORKER_KEY: ${FLOWFORGE_WORKER_KEY:?Set a worker key}
+      FLOWFORGE_TRACE_LOGGING: ${FLOWFORGE_TRACE_LOGGING:-false}
+    depends_on:
+      postgres: {condition: service_healthy}
+      kafka-topics: {condition: service_completed_successfully}
+    ports: ["127.0.0.1:8080:8080"]
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/Dockerfile
+      args:
+        MODULE: workflow-worker
+    depends_on:
+      api: {condition: service_started}
+      kafka-topics: {condition: service_completed_successfully}
+    environment:
+      FLOWFORGE_KAFKA_BOOTSTRAP: kafka:9092
+      FLOWFORGE_API: http://api:8080
+      FLOWFORGE_WORKER_KEY: ${FLOWFORGE_WORKER_KEY}
+      FLOWFORGE_TRACE_LOGGING: ${FLOWFORGE_TRACE_LOGGING:-false}
+    deploy:
+      replicas: 2
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: [observability]
+    ports: ["127.0.0.1:9090:9090"]
+    volumes:
+      - ./infrastructure/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./.local/worker-key:/run/flowforge/worker-key:ro
+    depends_on: [api]
+  grafana:
+    image: grafana/grafana:12.1.0
+    profiles: [observability]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus]
+    volumes:
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/grafana/dashboards:ro
+volumes:
+  postgres-data:
+  kafka-data:

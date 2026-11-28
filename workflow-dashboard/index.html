@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <title>FlowForge · Run monitor</title>
+    <link rel="stylesheet" href="/dashboard.css">
+    <script src="/dashboard.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="shell brand"><span class="mark" aria-hidden="true">↳</span> FlowForge</div>
+    </header>
+    <main class="shell">
+        <h1>Workflow runs</h1>
+        <p class="description">Start an order demo or inspect a run by its ID.</p>
+
+        <form id="controls" class="controls">
+            <label for="key">Tenant API key</label>
+            <input id="key" name="key" type="password" autocomplete="off" required>
+            <label for="run-id">Run ID</label>
+            <input id="run-id" name="run-id" type="text" spellcheck="false" placeholder="Paste a run ID">
+            <div class="actions">
+                <button id="load" type="submit" class="primary">Load run</button>
+                <button id="demo" type="button">Start order demo</button>
+            </div>
+        </form>
+
+        <p id="notice" role="status" class="notice"></p>
+
+        <section id="details" class="details" aria-labelledby="run-heading" hidden>
+            <div class="detail-header">
+                <div>
+                    <h2 id="run-heading">Run details</h2>
+                    <p id="metadata" class="mono"></p>
+                </div>
+                <div class="actions">
+                    <span id="run-status" class="status"></span>
+                    <button id="cancel" type="button">Cancel run</button>
+                </div>
+            </div>
+            <div class="scroll">
+                <table>
+                    <caption class="sr-only">Task status and attempts</caption>
+                    <thead><tr><th scope="col">Task</th><th scope="col">Status</th><th scope="col">Attempt</th><th scope="col">Error</th></tr></thead>
+                    <tbody id="tasks"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "order-processing",
+  "tasks": [
+    {"id": "validate-order", "dependsOn": []},
+    {"id": "process-payment", "dependsOn": ["validate-order"]},
+    {"id": "reserve-inventory", "dependsOn": ["validate-order"]},
+    {"id": "ship-order", "dependsOn": ["process-payment", "reserve-inventory"]}
+  ]
+}
