@@ -43,7 +43,7 @@ jobs:
         run: docker compose --env-file .local/compose.env logs postgres kafka kafka-topics
       - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: junit-reports
           path: '**/target/surefire-reports/*.xml'
