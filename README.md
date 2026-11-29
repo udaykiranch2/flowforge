@@ -2,6 +2,12 @@
 
 FlowForge executes versioned DAG workflows with Spring Boot, PostgreSQL and Kafka. The included order demo runs payment and inventory tasks independently and releases shipping when both succeed. Workers run registered Java handlers with bounded concurrency. The demo handlers use synthetic data.
 
+## Demo
+
+[![FlowForge order workflow preview showing parallel tasks and a payment retry](docs/media/flowforge-demo.gif)](docs/media/flowforge-demo.webm)
+
+[Watch the 34-second demo (WebM)](docs/media/flowforge-demo.webm). The dashboard follows a synthetic order through parallel payment and inventory tasks. Payment fails once and retries automatically. Shipping starts after both tasks succeed, and the completed run can be loaded again by its Run ID.
+
 ## Run locally
 
 Use Docker with the Compose plugin. Run these commands from the repository root.
